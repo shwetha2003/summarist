@@ -1,5 +1,7 @@
 # Summarist
 
+**[Live demo](https://summarist-oakt.onrender.com/)** · Choose **Log in → Continue as guest**. The free instance can take a moment to wake up, and demo checkout does not collect payment.
+
 A responsive nonfiction summary app for the Frontend Simplified virtual internship. It uses vanilla JavaScript, a Node.js server, SQLite, and the course’s book catalog. The landing, login, and pricing illustrations are from the course’s [starter asset repository](https://github.com/hannamitri/summarist-home-page).
 
 ## Run locally
