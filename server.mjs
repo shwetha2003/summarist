@@ -14,7 +14,10 @@ const api = 'https://us-central1-summaristt.cloudfunctions.net/';
 const prices = {monthly:'Premium', yearly:'Premium Plus'};
 const id = () => randomBytes(24).toString('hex');
 const hash = token => createHash('sha256').update(token).digest('hex');
-const secure = process.env.APP_URL?.startsWith('https:') ? '; Secure' : '';
+const secure = process.env.APP_URL?.startsWith('https:');
+const cookiePolicy = secure && process.env.PAGES_ORIGIN
+  ? '; SameSite=None; Secure; Partitioned'
+  : secure ? '; SameSite=Lax; Secure' : '; SameSite=Lax';
 const demo = !process.env.STRIPE_SECRET_KEY && process.env.DEMO_CHECKOUT !== 'false';
 const cache = new Map();
 const attempts = new Map();
@@ -33,7 +36,7 @@ async function body(req) {
   try { return JSON.parse(buffer); } catch { fail(400,'Invalid request.'); }
 }
 function cookie(res,token,age) {
-  res.setHeader('Set-Cookie','session='+token+'; HttpOnly; SameSite=Lax; Path=/; Max-Age='+age+secure);
+  res.setHeader('Set-Cookie','session='+token+'; HttpOnly; Path=/; Max-Age='+age+cookiePolicy);
 }
 const publicUser = user => user ? {email:user.guest ? 'guest@summarist.demo' : user.email,guest:!!user.guest,plan:user.plan} : null;
 const getUser = key => db.prepare('SELECT * FROM users WHERE id=?').get(key);
@@ -103,7 +106,8 @@ createServer(async (req,res) => {
       let bytes;
       try { bytes = readFileSync(root+'/public'+file); }
       catch (error) { if(error.code==='ENOENT') fail(404,'File not found.'); throw error; }
-      res.writeHead(200,{...headers,'Content-Type':contentType+'; charset=utf-8'});
+      const frameAncestors = process.env.PAGES_ORIGIN || "'self'";
+      res.writeHead(200,{...headers,'Content-Type':contentType+'; charset=utf-8','Content-Security-Policy':"frame-ancestors 'self'"+(frameAncestors==="'self'"?'':' '+frameAncestors)});
       return res.end(req.method === 'HEAD' ? undefined : bytes);
     }
     if (!['GET','POST'].includes(req.method)) fail(405,'Unsupported method.');
